@@ -1,6 +1,6 @@
 import { findLyricsAnySource } from "@/lib/lyrics/sources";
 
-/** Lyrics: LRCLIB first, lrcmux only for verified word-by-word timing (see sources.ts). */
+/** Lyrics: LRCLIB first, Lastwave Lyrics / lrcmux only for verified word-by-word timing (see sources.ts). */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   // generous caps on text passed through to the lyrics services

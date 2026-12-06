@@ -42,7 +42,7 @@ export type LyricLine = {
 };
 
 export type LyricsResult = {
-  source: "lrclib" | "lrcmux";
+  source: "lrclib" | "lrcmux" | "lastwave";
   /** who provides the text (shown with plain lyrics) */
   credit?: string;
   synced: boolean;

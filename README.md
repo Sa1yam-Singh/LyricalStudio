@@ -215,7 +215,7 @@ Browser                                    Server (Next.js API routes)
 ───────                                    ───────────────────────────
 Search box ──────────────────────────────▶ /api/search  → YouTube Data API or youtubei.js
 YouTube IFrame player (plays the song)
-Lyrics stage ◀── synced lyrics ─────────── /api/lyrics  → LRCLIB (+ lrcmux word timing)
+Lyrics stage ◀── synced lyrics ─────────── /api/lyrics  → LRCLIB (+ Lastwave / lrcmux word timing)
 Background colors ◀── artwork ──────────── /api/image   (artwork proxy for color extraction)
 Genre (picks styles) ◀─────────────────── /api/meta    → iTunes Search API
 Up next ◀────────────────────────────────── /api/radio
@@ -228,7 +228,7 @@ Likes, history, settings → browser localStorage (no database, no accounts)
 | Playback | The official [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference). The video tile always stays visible, as YouTube requires. |
 | Search | [YouTube Data API v3](https://developers.google.com/youtube/v3) when a key is set, otherwise [youtubei.js](https://github.com/LuanRT/YouTube.js) |
 | Synced lyrics | [LRCLIB](https://lrclib.net), the main source (line-by-line timing) |
-| Word-by-word timing | [lrcmux](https://lrcmux.dev), used only when its timing matches LRCLIB's |
+| Word-by-word timing | [Lastwave Lyrics](https://clashgram.org), then [lrcmux](https://lrcmux.dev), each used only when its timing matches LRCLIB's |
 | Artwork and genre | [iTunes Search API](https://performance-partners.apple.com/search-api) |
 | Romanization | Built into the app (`src/lib/lyrics/transliterate.ts`); optionally [Google Gemini](https://ai.google.dev/) for Urdu, Japanese, Chinese and Korean |
 
@@ -288,7 +288,7 @@ Found a security problem? Please report it privately, as described in [SECURITY.
 
 ## Credits and license
 
-- Lyrics: [LRCLIB](https://lrclib.net) and [lrcmux](https://lrcmux.dev). Song lyrics belong to their writers and publishers.
+- Lyrics: [LRCLIB](https://lrclib.net), [Lastwave Lyrics](https://clashgram.org) and [lrcmux](https://lrcmux.dev). Song lyrics belong to their writers and publishers.
 - Playback: [YouTube](https://www.youtube.com). Search: [YouTube Data API](https://developers.google.com/youtube/v3) and [youtubei.js](https://github.com/LuanRT/YouTube.js).
 - Artwork and genres: [iTunes Search API](https://performance-partners.apple.com/search-api).
 - Fonts: system fonts, with [Inter](https://rsms.me/inter/), [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) and [Noto Sans Devanagari](https://fonts.google.com/noto/specimen/Noto+Sans+Devanagari).
