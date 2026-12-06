@@ -6,17 +6,24 @@ import type { LyricsResult } from "@/lib/types";
  */
 // v2: lyrics saved before LRCLIB became the main source (and lrcmux had to agree with
 // it) may have poor timing, so they're dropped and fetched again
-const PREFIX = "ls:lyrics:v2:";
+// v3: Lastwave Lyrics added as a word-timing source; refetch so cached songs can pick it up
+const PREFIX = "ls:lyrics:v3:";
 const INDEX = `${PREFIX}index`;
-const OLD_INDEX = "ls:lyrics:index";
+/** older caches: [index key, entry prefix] */
+const OLD_CACHES = [
+  ["ls:lyrics:index", "ls:lyrics:"],
+  ["ls:lyrics:v2:index", "ls:lyrics:v2:"],
+] as const;
 const MAX = 150;
 
-/** Remove the old (v1) lyrics cache once. */
+/** Remove the old (v1, v2) lyrics caches once. */
 function dropOldCache() {
-  const old = localStorage.getItem(OLD_INDEX);
-  if (old === null) return;
-  for (const k of JSON.parse(old) as string[]) localStorage.removeItem(`ls:lyrics:${k}`);
-  localStorage.removeItem(OLD_INDEX);
+  for (const [index, prefix] of OLD_CACHES) {
+    const old = localStorage.getItem(index);
+    if (old === null) continue;
+    for (const k of JSON.parse(old) as string[]) localStorage.removeItem(`${prefix}${k}`);
+    localStorage.removeItem(index);
+  }
 }
 
 export function readCachedLyrics(key: string): LyricsResult | null {

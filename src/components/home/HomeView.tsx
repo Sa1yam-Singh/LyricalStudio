@@ -117,7 +117,11 @@ export function HomeView() {
         <a href="https://github.com/arijit-debug/LyricalStudio" target="_blank" rel="noreferrer" className="hover:text-foreground">
           Source on GitHub
         </a>
-        {" · "}Lyrics from LRCLIB and lrcmux
+        {" · "}Lyrics from LRCLIB,{" "}
+        <a href="https://clashgram.org" target="_blank" rel="noreferrer" className="hover:text-foreground">
+          Lastwave Lyrics
+        </a>{" "}
+        and lrcmux
       </p>
     </div>
   );
