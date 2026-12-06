@@ -5,6 +5,8 @@ import { usePlayer } from "./PlayerProvider";
 import { useLikes } from "@/lib/library/likes";
 import { formatTime } from "@/lib/format";
 import { TEMPLATES, type TemplateChoice } from "@/templates";
+import type { SyntaxSettings } from "@/templates/syntax/settings";
+import { SyntaxSettingsPopover } from "./SyntaxSettingsPopover";
 
 type Props = {
   offset: number;
@@ -14,10 +16,28 @@ type Props = {
   romanize: boolean;
   canRomanize?: boolean;
   onToggleRomanize: () => void;
+  syntaxSettings: SyntaxSettings;
+  onSyntaxSettings: (settings: SyntaxSettings) => void;
+  syntaxOpen: boolean;
+  onToggleSyntaxOpen: () => void;
+  onCloseSyntaxOpen: () => void;
 };
 
 /** Floating glass control bar: track info, transport, progress, sync offset, style, volume. */
-export function ControlBar({ offset, onOffset, template, onTemplate, romanize, canRomanize = true, onToggleRomanize }: Props) {
+export function ControlBar({
+  offset,
+  onOffset,
+  template,
+  onTemplate,
+  romanize,
+  canRomanize = true,
+  onToggleRomanize,
+  syntaxSettings,
+  onSyntaxSettings,
+  syntaxOpen,
+  onToggleSyntaxOpen,
+  onCloseSyntaxOpen,
+}: Props) {
   const { current, status, duration, volume, toggle, next, prev, seek, setVolume, getTime, queue, index, loop, toggleLoop } = usePlayer();
   const { isLiked, toggleLike } = useLikes();
   const [time, setTime] = useState(0);
@@ -84,9 +104,10 @@ export function ControlBar({ offset, onOffset, template, onTemplate, romanize, c
   const liked = isLiked(current);
 
   return (
-    <div className="glass flex h-[76px] w-full items-center gap-5 rounded-[28px] px-4 shadow-2xl">
-      {/* track */}
-      <div className="flex w-[260px] min-w-0 items-center gap-3">
+    <>
+      <div className="glass flex min-h-[76px] w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[24px] px-3 py-2 shadow-2xl sm:rounded-[28px] sm:px-4 lg:h-[76px] lg:flex-nowrap lg:gap-5 lg:py-0">
+        {/* track */}
+        <div className="flex w-[165px] min-w-0 items-center gap-2.5 sm:w-[210px] xl:w-[260px] xl:gap-3">
         {current.artwork && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={current.artwork} alt="" referrerPolicy="no-referrer" className="size-12 rounded-xl object-cover shadow-lg" />
@@ -153,7 +174,7 @@ export function ControlBar({ offset, onOffset, template, onTemplate, romanize, c
       </div>
 
       {/* sync offset */}
-      <div className="flex items-center gap-1 text-[12px]" title="If lyrics run early or late, nudge them. Saved per song. Keys: [ and ]">
+      <div className="flex items-center gap-1 text-[12px]" title="If lyrics run early or late, nudge them. Saved per recording. Use [ and ] for 0.25 s, Shift+[ and Shift+] for 0.05 s.">
         <IconButton label="Lyrics earlier" onClick={() => onOffset(offset - 0.25)} small>
           −
         </IconButton>
@@ -179,6 +200,28 @@ export function ControlBar({ offset, onOffset, template, onTemplate, romanize, c
           </option>
         ))}
       </select>
+
+      {template === "syntax" && (
+        <button
+          type="button"
+          data-syntax-trigger="true"
+          onClick={onToggleSyntaxOpen}
+          aria-expanded={syntaxOpen}
+          aria-label="Syntax Flow settings"
+          title="Customize Syntax Flow animation & theme"
+          className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition active:scale-95 ${
+            syntaxOpen
+              ? "border-[var(--system-cyan)]/60 bg-[var(--system-cyan)]/20 text-foreground"
+              : "border-white/15 bg-white/5 text-secondary hover:bg-white/10 hover:text-foreground"
+          }`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+          <span className="hidden sm:inline">Customize</span>
+        </button>
+      )}
 
       {/* transliteration toggle */}
       <button
@@ -210,7 +253,7 @@ export function ControlBar({ offset, onOffset, template, onTemplate, romanize, c
       </button>
 
       {/* volume */}
-      <div className="flex w-[120px] shrink-0 items-center gap-2 pr-3">
+      <div className="hidden w-[110px] shrink-0 items-center gap-2 pr-2 sm:flex xl:w-[120px] xl:pr-3">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="shrink-0 text-secondary"><path d="M4 9h4l5-4v14l-5-4H4z" /></svg>
         <input
           type="range"
@@ -223,7 +266,14 @@ export function ControlBar({ offset, onOffset, template, onTemplate, romanize, c
           style={{ "--fill": `${volume}%` } as React.CSSProperties}
         />
       </div>
-    </div>
+      </div>
+      <SyntaxSettingsPopover
+        open={syntaxOpen && template === "syntax"}
+        onClose={onCloseSyntaxOpen}
+        settings={syntaxSettings}
+        onChange={onSyntaxSettings}
+      />
+    </>
   );
 }
 
