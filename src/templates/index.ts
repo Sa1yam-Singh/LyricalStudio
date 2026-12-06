@@ -9,6 +9,7 @@ import { Flow } from "./Flow";
 import { Slide } from "./Slide";
 import { Letters } from "./Letters";
 import { Graph } from "./Graph";
+import { SyntaxFlow } from "./SyntaxFlow";
 
 export const TEMPLATES = {
   stack: { name: "Stack", component: Stack },
@@ -18,6 +19,7 @@ export const TEMPLATES = {
   scatter: { name: "Scatter", component: Scatter },
   graph: { name: "Graph", component: Graph },
   flow: { name: "Flow", component: Flow },
+  syntax: { name: "Syntax Flow", component: SyntaxFlow },
 } satisfies Record<string, { name: string; component: ComponentType<TemplateProps> }>;
 
 export type TemplateId = keyof typeof TEMPLATES;

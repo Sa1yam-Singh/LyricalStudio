@@ -11,6 +11,8 @@ import type { LyricsStatus } from "@/lib/lyrics/useTrackData";
 import type { CaptionsState } from "@/components/player/PlayerProvider";
 import { chooseScene, isGraph, TEMPLATES, type Scene, type TemplateChoice } from "@/templates";
 import { FitBox } from "@/templates/FitBox";
+import { SyntaxFlowStream } from "@/templates/SyntaxFlowStream";
+import { DEFAULT_SYNTAX_SETTINGS, type SyntaxSettings } from "@/templates/syntax/settings";
 import { GraphStream } from "@/templates/GraphStream";
 import { langAttr } from "@/templates/shared";
 import { TitleCard } from "./TitleCard";
@@ -18,9 +20,6 @@ import { TitleCard } from "./TitleCard";
 /** No continuous camera zoom: scaling text over a whole line makes the browser draw it as a
  * stretched bitmap (slightly soft). Words stay crisp vector text once they settle. */
 const CAMERA_ZOOM = 1;
-
-/** Show lyrics slightly early: reading takes a moment, and the player reports late. */
-const LEAD_SECONDS = 0.15;
 
 type Position = { mode: "intro" | "line" | "gap" | "outro"; line: number; revealed: number };
 
@@ -39,16 +38,21 @@ type Props = {
   /** YouTube's captions in the video, offered when a song has no lyrics */
   captions?: CaptionsState;
   onCaptions?: (on: boolean) => void;
+  syntaxSettings?: SyntaxSettings;
+  onSeek?: (seconds: number) => void;
+  onOpenSettings?: () => void;
 };
 
-export function LyricsStage({ track, lines, status, palette, seed, genre, lyricsCredit, offset, template, getTime, captions = "off", onCaptions }: Props) {
+export function LyricsStage({ track, lines, status, palette, seed, genre, lyricsCredit, offset, template, getTime, captions = "off", onCaptions, syntaxSettings, onSeek, onOpenSettings }: Props) {
   const [pos, setPos] = useState<Position>({ mode: "intro", line: -1, revealed: 0 });
   const posRef = useRef(pos);
 
   useEffect(() => {
     let raf = 0;
     const tick = () => {
-      const t = getTime() + LEAD_SECONDS - offset;
+      // PlaybackClock already smooths YouTube's coarse reports. Don't apply a
+      // fixed lead here: it biases every synced lyric file early by the same amount.
+      const t = getTime() - offset;
       const li = lineAt(lines, t);
       let next: Position;
       if (li < 0 || !lines[li]) next = { mode: "intro", line: -1, revealed: 0 };
@@ -127,14 +131,14 @@ export function LyricsStage({ track, lines, status, palette, seed, genre, lyrics
   let key: string;
   let unclipped = false;
   const line = lines[pos.line];
-  if (noLyrics || pos.mode === "intro" || pos.mode === "outro" || !line) {
-    key = noLyrics ? `title-${status}` : !line ? "intro" : pos.mode;
+  if (noLyrics) {
+    key = `title-${status}`;
     content = (
       <FitBox>
         <TitleCard
           track={track}
           palette={palette}
-          caption={noLyrics ? caption : undefined}
+          caption={caption}
           action={
             status === "none" && onCaptions && captions !== "none" ? (
               <button
@@ -145,8 +149,31 @@ export function LyricsStage({ track, lines, status, palette, seed, genre, lyrics
               </button>
             ) : undefined
           }
-          small={pos.mode === "outro"}
         />
+      </FitBox>
+    );
+  } else if (template === "syntax" && lines.length > 0) {
+    key = "syntax-flow";
+    content = (
+      <SyntaxFlowStream
+        track={track}
+        lines={lines}
+        current={pos.line}
+        mode={pos.mode}
+        revealed={pos.revealed}
+        palette={palette}
+        seed={seed}
+        status={status}
+        settings={syntaxSettings ?? DEFAULT_SYNTAX_SETTINGS}
+        onSeek={onSeek ? (seconds) => onSeek(Math.max(0, seconds + offset)) : undefined}
+        onOpenSettings={onOpenSettings}
+      />
+    );
+  } else if (pos.mode === "intro" || pos.mode === "outro" || !line) {
+    key = !line ? "intro" : pos.mode;
+    content = (
+      <FitBox>
+        <TitleCard track={track} palette={palette} small={pos.mode === "outro"} />
       </FitBox>
     );
   } else if (pos.mode === "gap") {
@@ -191,8 +218,8 @@ export function LyricsStage({ track, lines, status, palette, seed, genre, lyrics
     <div ref={rootRef} className={`relative h-full w-full ${unclipped ? "" : "overflow-hidden"}`} aria-live="off">
       {/* a constant, subtle drift (globals.css), outside the per-line cross-fade so it
           flows on across line changes instead of restarting */}
-      <div className="ls-drift absolute inset-0">
-        <div className="ls-drift-inner absolute inset-0">
+      <div className={template === "syntax" && !noLyrics ? "absolute inset-0" : "ls-drift absolute inset-0"}>
+        <div className={template === "syntax" && !noLyrics ? "absolute inset-0" : "ls-drift-inner absolute inset-0"}>
           <AnimatePresence initial={false}>
             <motion.div
               key={key}

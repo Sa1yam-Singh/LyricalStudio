@@ -57,3 +57,11 @@ Open-source (MIT) web music player whose main feature is Cotodama-style kinetic 
 ## Workflow
 - One tool per feature branch; open a PR into main.
 - Run `npm run lint` and `npm run build` before committing.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
