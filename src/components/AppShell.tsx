@@ -18,6 +18,7 @@ import { readOffset, writeOffset } from "@/lib/library/recent";
 import { useTrackData } from "@/lib/lyrics/useTrackData";
 import { applyAIRomanization, canTransliterateLyrics, needsAIRomanization, transliterateLine } from "@/lib/lyrics/transliterate";
 import { TEMPLATES, type TemplateChoice } from "@/templates";
+import { DEFAULT_SYNTAX_SETTINGS, readSyntaxSettings, writeSyntaxSettings, type SyntaxSettings } from "@/templates/syntax/settings";
 import { LogoMark } from "./LogoMark";
 
 /** Idle time before immersive mode hides the controls, ms. */
@@ -41,6 +42,8 @@ function Studio() {
   const { current, duration, status, getTime, toggle, seek, captions, setCaptions, toggleLoop } = usePlayer();
   const data = useTrackData(current, duration);
   const [template, setTemplateState] = useState<TemplateChoice>("auto");
+  const [syntaxSettings, setSyntaxSettings] = useState<SyntaxSettings>(DEFAULT_SYNTAX_SETTINGS);
+  const [syntaxOpen, setSyntaxOpen] = useState(false);
   const [offset, setOffsetState] = useState(0);
   const [romanize, setRomanize] = useState(false);
   // a new random value every time a song starts, so highlights (and layouts) vary per play
@@ -90,6 +93,7 @@ function Studio() {
     if (saved === "auto" || (saved && saved in TEMPLATES)) setTemplateState(saved as TemplateChoice);
     const savedRoman = localStorage.getItem("ls:romanize");
     if (savedRoman === "true") setRomanize(true);
+    setSyntaxSettings(readSyntaxSettings());
   }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -99,6 +103,11 @@ function Studio() {
   const setTemplate = (t: TemplateChoice) => {
     setTemplateState(t);
     localStorage.setItem("ls:template", t);
+    if (t !== "syntax") setSyntaxOpen(false);
+  };
+  const updateSyntaxSettings = (next: SyntaxSettings) => {
+    setSyntaxSettings(next);
+    writeSyntaxSettings(next);
   };
   const setOffset = useCallback(
     (v: number) => {
@@ -184,10 +193,9 @@ function Studio() {
     return data.lines.map(transliterateLine);
   }, [data.lines, romanize, aiLines]);
 
-  // Immersive mode (Graph styles, while playing): after a few idle seconds the header,
-  // control bar and cursor fade away so the lyrics own the screen. Any mouse movement,
-  // click, scroll or key brings them back. The YouTube tile always stays visible.
-  const immersive = view === "lyrics" && !!current && status === "playing" && template === "graph";
+  // Immersive mode (Graph and Syntax Flow, while playing): after a few idle seconds
+  // the header/control bar fade away. The YouTube tile always stays visible.
+  const immersive = view === "lyrics" && !!current && status === "playing" && (template === "graph" || template === "syntax");
   const [idle, setIdle] = useState(false);
   useEffect(() => {
     if (!immersive) {
@@ -216,6 +224,7 @@ function Studio() {
     };
   }, [immersive]);
   const hideChrome = immersive && idle;
+  const fullSyntaxStage = hideChrome && template === "syntax";
   useEffect(() => {
     document.documentElement.style.cursor = hideChrome ? "none" : "";
   }, [hideChrome]);
@@ -232,8 +241,8 @@ function Studio() {
         toggle();
       } else if (e.key === "ArrowRight") seek(getTime() + 5);
       else if (e.key === "ArrowLeft") seek(getTime() - 5);
-      else if (e.key === "[") setOffset(offset - 0.25);
-      else if (e.key === "]") setOffset(offset + 0.25);
+      else if (e.key === "[" || e.code === "BracketLeft") setOffset(offset - (e.shiftKey ? 0.05 : 0.25));
+      else if (e.key === "]" || e.code === "BracketRight") setOffset(offset + (e.shiftKey ? 0.05 : 0.25));
       else if (e.key === "l" || e.key === "L") toggleLoop();
       else if (e.key === "t" || e.key === "T") {
         if (canRomanize) toggleRomanize();
@@ -249,11 +258,11 @@ function Studio() {
       <AmbientBackground palette={data.palette} artwork={data.artwork} />
       <FpsMeter />
 
-      <header className={`fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 px-6 pt-5 ${chrome}`}>
-        <div className="flex w-[260px] items-center gap-3">
-          <button onClick={() => setView("home")} className="flex items-center gap-2.5 text-lg font-black tracking-tight" title="Home">
+      <header className={`fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 px-4 pt-4 sm:gap-4 sm:px-6 sm:pt-5 ${chrome}`}>
+        <div className="flex min-w-0 items-center gap-2 sm:w-[220px] lg:w-[260px] lg:gap-3">
+          <button onClick={() => setView("home")} className="flex items-center gap-2.5 text-base font-black tracking-tight sm:text-lg" title="Home">
             <LogoMark size={28} />
-            <span>
+            <span className="hidden sm:inline">
               Lyrical<span className="font-bold text-secondary">Studio</span>
             </span>
           </button>
@@ -267,7 +276,7 @@ function Studio() {
           )}
         </div>
         <SearchPanel />
-        <div className="flex w-[300px] items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-2 sm:w-[220px] lg:w-[300px]">
           {current && <SideRail videoBig={videoBig} onToggleVideo={() => setVideoBig((v) => !v)} />}
           <FullscreenButton />
         </div>
@@ -275,7 +284,17 @@ function Studio() {
 
       {/* lyrics stage: sized with container units so lyrics never run under the video tile */}
       <main
-        className={`fixed top-[76px] ${current ? "bottom-[120px]" : "bottom-6"} left-6 z-10 ${view === "home" || !current ? "right-6" : videoBig ? "right-[calc(min(720px,58vw)+60px)]" : "right-[248px]"}`}
+        className={`fixed z-10 ${fullSyntaxStage ? "top-2 bottom-2 left-2" : "top-[72px] sm:top-[76px] left-4 sm:left-6"} ${
+          view === "home" || !current
+            ? "bottom-6 right-4 sm:right-6"
+            : fullSyntaxStage
+              ? videoBig
+                ? "right-[calc(min(720px,58vw)+60px)]"
+                : "right-[248px]"
+            : videoBig
+              ? "right-4 bottom-[320px] sm:bottom-[120px] sm:right-[calc(min(720px,58vw)+60px)]"
+              : "right-4 bottom-[320px] sm:bottom-[120px] sm:right-[248px]"
+        }`}
         style={{ containerType: "size" }}
       >
         {view === "home" || !current ? (
@@ -292,21 +311,29 @@ function Studio() {
             lyricsCredit={data.lyricsCredit}
             offset={offset}
             template={template}
+            syntaxSettings={syntaxSettings}
             getTime={getTime}
             captions={captions}
             onCaptions={toggleCaptions}
+            onSeek={seek}
+            onOpenSettings={() => setSyntaxOpen((v) => !v)}
           />
         )}
       </main>
 
       <YouTubeTile big={videoBig} onShrink={() => setVideoBig(false)} lowered={hideChrome} />
 
-      <footer className={`fixed inset-x-6 bottom-5 z-30 ${chrome}`}>
+      <footer className={`fixed inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-5 z-30 ${chrome}`}>
         <ControlBar
           offset={offset}
           onOffset={setOffset}
           template={template}
           onTemplate={setTemplate}
+          syntaxSettings={syntaxSettings}
+          onSyntaxSettings={updateSyntaxSettings}
+          syntaxOpen={syntaxOpen}
+          onToggleSyntaxOpen={() => setSyntaxOpen((v) => !v)}
+          onCloseSyntaxOpen={() => setSyntaxOpen(false)}
           romanize={romanize}
           canRomanize={canRomanize}
           onToggleRomanize={toggleRomanize}
