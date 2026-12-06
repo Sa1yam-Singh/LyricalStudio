@@ -22,7 +22,11 @@ export async function findLyricsAnySource(opts: {
 }): Promise<{ lyrics: LyricsResult | null; unavailable: boolean }> {
   const [lrclib, lastwave, lrcmux] = await Promise.all([
     findLyricsSafe(opts),
-    lastwaveWordSynced(opts).catch(() => null),
+    lastwaveWordSynced(opts).catch((e: unknown) => {
+      // timeouts and network errors (logged so blocks from the hosting network show up)
+      console.warn(`[lyrics] Lastwave request failed: ${e instanceof Error ? e.name : String(e)}`);
+      return null;
+    }),
     lrcmuxWordSynced(opts).catch(() => null),
   ]);
   const lrclibSynced = lrclib.lyrics?.synced ? lrclib.lyrics : null;
@@ -73,7 +77,17 @@ async function lastwaveWordSynced(opts: { title: string; artist: string; album?:
   if (opts.album) q.set("album", opts.album);
   if (opts.duration) q.set("duration", String(Math.round(opts.duration)));
   const res = await fetch(`https://clashgram.org/v1/lyrics?${q}`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000) });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    // 404 = not in the catalog; anything else (403 block, Cloudflare challenge, 429) is logged
+    if (res.status !== 404) {
+      const h = res.headers;
+      console.warn(
+        `[lyrics] Lastwave ${res.status}` +
+          ` cf-mitigated=${h.get("cf-mitigated") ?? "-"} retry-after=${h.get("retry-after") ?? "-"} type=${h.get("content-type") ?? "-"}`,
+      );
+    }
+    return null;
+  }
   const data = (await res.json()) as LastwaveResponse;
   if (data.syncType !== "word" || !Array.isArray(data.lines)) return null;
   // a different recording (radio edit, live, short version) times the lines differently
