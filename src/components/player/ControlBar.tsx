@@ -105,7 +105,7 @@ export function ControlBar({
 
   return (
     <>
-      <div className="glass flex min-h-[76px] w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[24px] px-3 py-2 shadow-2xl sm:rounded-[28px] sm:px-4 lg:h-[76px] lg:flex-nowrap lg:gap-5 lg:py-0">
+      <div className="glass flex h-[76px] w-full items-center gap-5 rounded-[28px] px-4 shadow-2xl">
         {/* track */}
         <div className="flex w-[165px] min-w-0 items-center gap-2.5 sm:w-[210px] xl:w-[260px] xl:gap-3">
         {current.artwork && (
@@ -219,7 +219,7 @@ export function ControlBar({
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
           </svg>
-          <span className="hidden sm:inline">Customize</span>
+          <span>Customize</span>
         </button>
       )}
 
@@ -253,7 +253,7 @@ export function ControlBar({
       </button>
 
       {/* volume */}
-      <div className="hidden w-[110px] shrink-0 items-center gap-2 pr-2 sm:flex xl:w-[120px] xl:pr-3">
+      <div className="flex w-[110px] shrink-0 items-center gap-2 pr-2 xl:w-[120px] xl:pr-3">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="shrink-0 text-secondary"><path d="M4 9h4l5-4v14l-5-4H4z" /></svg>
         <input
           type="range"

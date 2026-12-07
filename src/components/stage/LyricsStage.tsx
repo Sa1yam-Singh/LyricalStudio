@@ -20,6 +20,7 @@ import { TitleCard } from "./TitleCard";
 /** No continuous camera zoom: scaling text over a whole line makes the browser draw it as a
  * stretched bitmap (slightly soft). Words stay crisp vector text once they settle. */
 const CAMERA_ZOOM = 1;
+const LEAD_SECONDS = 0.15;
 
 type Position = { mode: "intro" | "line" | "gap" | "outro"; line: number; revealed: number };
 
@@ -50,9 +51,8 @@ export function LyricsStage({ track, lines, status, palette, seed, genre, lyrics
   useEffect(() => {
     let raf = 0;
     const tick = () => {
-      // PlaybackClock already smooths YouTube's coarse reports. Don't apply a
-      // fixed lead here: it biases every synced lyric file early by the same amount.
-      const t = getTime() - offset;
+      // Keep the small global lyric lead used by every visual style.
+      const t = getTime() - offset + LEAD_SECONDS;
       const li = lineAt(lines, t);
       let next: Position;
       if (li < 0 || !lines[li]) next = { mode: "intro", line: -1, revealed: 0 };

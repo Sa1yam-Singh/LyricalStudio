@@ -12,6 +12,7 @@ import { buildLineDecor, formatTabFilename } from "./syntax/format";
 import type { SyntaxLanguageId, SyntaxSettings } from "./syntax/settings";
 import { SyntaxWord } from "./syntax/SyntaxWord";
 import { resolveSyntaxTheme, type SyntaxThemePalette } from "./syntax/themes";
+import { animateTo, resolveTiming } from "./waapi";
 
 type StreamProps = {
   track: Track;
@@ -204,11 +205,12 @@ export function SyntaxFlowStream({
     const targetY = Math.round(vpH * 0.45 - (activeEl.offsetTop + activeEl.offsetHeight / 2));
     const scrollMs = Math.max(180, Math.round(460 / Math.max(0.5, settings.scrollSpeed)));
 
-    tr.style.transition =
-      !mountedScrollRef.current || reducedMotion
-        ? "none"
-        : `transform ${scrollMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-    tr.style.transform = `translate(0px, ${targetY}px)`;
+    const duration = !mountedScrollRef.current || reducedMotion ? 0 : scrollMs / 1000;
+    animateTo(
+      tr,
+      { transform: `translate(0px, ${targetY}px)` },
+      resolveTiming({ duration, ease: "easeOut" }),
+    );
     mountedScrollRef.current = true;
   }, [activeIdx, lines.length, viewportWidth, settings.fontSize, settings.lineSpacing, settings.charSpacing, settings.scrollSpeed, reducedMotion, mode]);
 

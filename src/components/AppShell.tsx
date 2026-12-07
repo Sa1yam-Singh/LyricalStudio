@@ -193,9 +193,8 @@ function Studio() {
     return data.lines.map(transliterateLine);
   }, [data.lines, romanize, aiLines]);
 
-  // Immersive mode (Graph and Syntax Flow, while playing): after a few idle seconds
-  // the header/control bar fade away. The YouTube tile always stays visible.
-  const immersive = view === "lyrics" && !!current && status === "playing" && (template === "graph" || template === "syntax");
+  // Graph alone uses immersive mode; Syntax Flow keeps the shared chrome visible.
+  const immersive = view === "lyrics" && !!current && status === "playing" && template === "graph";
   const [idle, setIdle] = useState(false);
   useEffect(() => {
     if (!immersive) {
@@ -224,7 +223,6 @@ function Studio() {
     };
   }, [immersive]);
   const hideChrome = immersive && idle;
-  const fullSyntaxStage = hideChrome && template === "syntax";
   useEffect(() => {
     document.documentElement.style.cursor = hideChrome ? "none" : "";
   }, [hideChrome]);
@@ -284,13 +282,9 @@ function Studio() {
 
       {/* lyrics stage: sized with container units so lyrics never run under the video tile */}
       <main
-        className={`fixed z-10 ${fullSyntaxStage ? "top-2 bottom-2 left-2" : "top-[72px] sm:top-[76px] left-4 sm:left-6"} ${
+        className={`fixed z-10 top-[72px] sm:top-[76px] left-4 sm:left-6 ${
           view === "home" || !current
             ? "bottom-6 right-4 sm:right-6"
-            : fullSyntaxStage
-              ? videoBig
-                ? "right-[calc(min(720px,58vw)+60px)]"
-                : "right-[248px]"
             : videoBig
               ? "right-4 bottom-[320px] sm:bottom-[120px] sm:right-[calc(min(720px,58vw)+60px)]"
               : "right-4 bottom-[320px] sm:bottom-[120px] sm:right-[248px]"
